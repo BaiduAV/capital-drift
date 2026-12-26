@@ -24,8 +24,9 @@ export default defineConfig(({ mode }) => ({
         globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
       },
       manifest: {
-        name: "Patrimônio — Capital Drift",
-        short_name: "Patrimônio",
+        name: "Capital Drift",
+        lang: "pt-BR",
+        short_name: "Capital Drift",
         description: "Simulador de investimentos. Leve seu patrimônio ao topo.",
         theme_color: "#0f1318",
         background_color: "#0f1318",
@@ -40,6 +41,16 @@ export default defineConfig(({ mode }) => ({
       },
     }),
   ].filter(Boolean),
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (/\/node_modules\/(react|react-dom|scheduler)\//.test(id)) return "react";
+          if (id.includes("/node_modules/zod/")) return "validation";
+        },
+      },
+    },
+  },
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
