@@ -1,10 +1,11 @@
+import Backup from "./Backup";
 import { gameDate } from '@/engine/financialCalendar';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { NavLink } from '@/components/NavLink';
 import { useGame } from '@/context/game-context';
 import { toast } from 'sonner';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -192,7 +193,7 @@ export default function AppLayout() {
         <div className="flex shrink-0 items-center gap-2 border-b border-border px-3 py-3">
           {!collapsed && (
             <span className="font-sans text-sm font-bold tracking-wider text-primary terminal-glow">
-              PATRIMÔNIO
+              CAPITAL DRIFT
             </span>
           )}
           <Button
@@ -223,7 +224,7 @@ export default function AppLayout() {
       )}>
         <div className="flex shrink-0 items-center justify-between border-b border-border px-3 py-3">
           <span className="font-sans text-sm font-bold tracking-wider text-primary terminal-glow">
-            PATRIMÔNIO
+            CAPITAL DRIFT
           </span>
           <Button
             variant="ghost"
@@ -321,11 +322,11 @@ export default function AppLayout() {
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-3 py-2">
-            <p className="text-sm text-muted-foreground">
+            <DialogDescription>
               {locale === 'pt-BR'
                 ? 'Seu progresso atual será perdido. Opcionalmente, insira uma seed para reproduzir uma partida específica.'
                 : 'Your current progress will be lost. Optionally enter a seed to reproduce a specific game.'}
-            </p>
+            </DialogDescription>
             <div className="space-y-1.5">
               <Label htmlFor="seed-input" className="text-xs font-mono">
                 Seed ({locale === 'pt-BR' ? 'opcional' : 'optional'})
@@ -360,11 +361,14 @@ export default function AppLayout() {
 
       {/* Settings Dialog */}
       <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
-        <DialogContent className="sm:max-w-sm">
+        <DialogContent className="sm:max-w-sm max-h-[90dvh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="font-sans">
               {locale === 'pt-BR' ? 'Configurações' : 'Settings'}
             </DialogTitle>
+            <DialogDescription className="sr-only">
+              {locale === 'pt-BR' ? 'Ajuste o risco ou transfira sua partida.' : 'Adjust risk or transfer your game.'}
+            </DialogDescription>
           </DialogHeader>
           <div className="space-y-5 py-2">
             <div className="space-y-3">
@@ -409,6 +413,7 @@ export default function AppLayout() {
               </div>
             </div>
           </div>
+          <Backup />
           <DialogFooter className="gap-2 sm:gap-0">
             <Button variant="ghost" size="sm" onClick={() => setSettingsOpen(false)}>
               {locale === 'pt-BR' ? 'Cancelar' : 'Cancel'}

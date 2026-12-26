@@ -1,3 +1,4 @@
+import { scenarios, type Scenario } from "./journey";
 // ── Game initialization ──
 
 import type { GameState, AssetState } from './types';
@@ -9,7 +10,8 @@ import { initializeFixedIncome } from './fixedIncome';
 import { initializeYieldCurves } from './yieldCurves';
 import { initDividendSchedules } from './dividends';
 
-export function createGameState(seed: number): GameState {
+export function createGameState(seed: number, scenario?: Scenario): GameState {
+  if (scenario) seed = scenarios[scenario].seed;
   const catalog = buildAssetCatalog(seed);
   const rng = createRNG(seed);
   // Advance rng past catalog init
@@ -61,6 +63,13 @@ export function createGameState(seed: number): GameState {
     },
   };
 
+  if (scenario) {
+    const preset = scenarios[scenario];
+    state.scenario = scenario;
+    Object.assign(state.macro, { baseRateAnnual: preset.rate, inflationAnnual: preset.inflation,
+      activityAnnual: preset.activity, riskIndex: preset.risk });
+    state.regime = scenario === "shock" ? "CRISIS" : "BEAR";
+  }
   // Initialize per-asset dividend schedules
   initDividendSchedules(state);
   initializeMonetaryPolicy(state);

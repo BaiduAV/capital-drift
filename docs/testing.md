@@ -57,3 +57,15 @@ NODE_PATH=/tmp/capital-drift-browser/node_modules node verification/verify_viewp
 `BASE_URL` permite apontar para outro servidor/preview; `CHROMIUM_EXECUTABLE_PATH` permite usar um Chromium já instalado. O script testa seis rotas em cinco dimensões, ausência de rolagem externa, rolagem interna, teclado, menu recolhido, mudança de rota e diálogos. Ele usa um contexto de navegador isolado, sem acessar o save do usuário.
 
 O `main` precisa ser um ancestral posicionado (`relative`): elementos absolutos, inclusive textos `sr-only`, devem permanecer contidos na área rolável. Sem isso, podem aumentar o documento mesmo com `overflow-hidden` no layout e criar uma área vazia abaixo dele.
+
+## Partidas longas e PWA
+
+Execute `npm run balance` para repetir a matriz documentada em [balanceamento](balance.md). A saída JSON por estratégia contém retornos percentuais P5, P50 e P95, contagens de perdas, superações do CDI, pregões de crise e maior tamanho de save observado nos fechamentos avaliados.
+
+Após `npm run build`, use Playwright Core e Chromium, conforme a seção de rolagem. O script da PWA inicia e encerra seu próprio servidor local com o conteúdo de `dist`.
+
+```sh
+NODE_PATH=/tmp/capital-drift-browser/node_modules TEST_INSTALL=1 node verification/verify_pwa.cjs
+```
+
+Se o Chromium estiver instalado pelo sistema, defina também `CHROMIUM_EXECUTABLE_PATH`. O modo de instalação usa Chromium Linux com tela virtual Ozone em perfil temporário e requer suporte aos comandos CDP PWA.install e PWA.uninstall. Sem `TEST_INSTALL`, o teste ainda checa os critérios de instalação, o service worker, a exportação e a restauração. Uma alteração no script do worker servida apenas durante o teste força a atualização. Em seguida o navegador fica offline, abre seis rotas, avança a partida e recarrega a página.

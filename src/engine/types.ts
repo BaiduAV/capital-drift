@@ -150,6 +150,7 @@ export interface TaxState {
 }
 
 export interface GameState {
+  scenario?: import("./journey").Scenario;
   yieldCurves?: YieldCurveState;
   saveVersion?: number;
   calendarDate?: string;

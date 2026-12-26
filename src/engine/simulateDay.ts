@@ -1,3 +1,4 @@
+import { scriptedRegime } from "./journey";
 // ── Day simulation orchestrator (Deterministic Pipeline) ──
 
 import type { SimulationState, DayResult, DayContext, PersistentEvent, IPOPipelineEntry } from './types';
@@ -39,10 +40,11 @@ function buildDayContext(state: SimulationState, opts?: SimulateDayOptions): Day
   };
 }
 
+// One private copy per day. Subsequent phases own it exclusively.
 function phaseExpectations(state: SimulationState, ctx: DayContext): SimulationState {
   const next = structuredClone(state);
   // 1. Regime transition (forward-looking expectations)
-  next.regime = maybeSwitchRegime(next, ctx.rng.macro);
+  next.regime = scriptedRegime(next) ?? maybeSwitchRegime(next, ctx.rng.macro);
 
   // 1b. Sector bubbles and sentiments
   if (!next.market) {
@@ -75,7 +77,7 @@ function phaseExpectations(state: SimulationState, ctx: DayContext): SimulationS
 }
 
 function phaseShocks(state: SimulationState, ctx: DayContext): { next: SimulationState, generatedEvents: PersistentEvent[] } {
-  const next = structuredClone(state);
+  const next = state;
 
   // 2. Macro shocks and drift
   const macroEvents = updateMacro(next, ctx.rng.macro);
@@ -278,7 +280,7 @@ function phaseShocks(state: SimulationState, ctx: DayContext): { next: Simulatio
 }
 
 function phaseMarketClearing(state: SimulationState, ctx: DayContext): { next: SimulationState, returns: Record<string, number> } {
-  const next = structuredClone(state);
+  const next = state;
 
   updateYieldCurves(next);
 
@@ -308,7 +310,7 @@ function phaseAccountingAndMetrics(
   generatedEvents: PersistentEvent[],
   ctx: DayContext
 ): DayResult {
-  const next = structuredClone(nextState);
+  const next = nextState;
 
   const equityBefore = computeEquity(prevState);
 

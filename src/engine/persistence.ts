@@ -2,7 +2,7 @@
 
 import type { GameState } from './types';
 import { initializeMonetaryPolicy } from './monetaryPolicy';
-import { initializeFixedIncome, migrateFixedIncomeCurves } from './fixedIncome';
+import { FIXED_INCOME_CONTRACTS, initializeFixedIncome, migrateFixedIncomeCurves } from './fixedIncome';
 import { annualToDaily, simulatedCDI } from './financialCalendar';
 import { saveSchema } from './saveSchema';
 import { normalizeReservations } from './cash';
@@ -17,7 +17,10 @@ export type SaveResult = { ok: boolean; reason?: 'invalid' | 'storage' };
 export type LoadResult = { state: GameState | null; status: 'empty' | 'loaded' | 'recovered' | 'blocked'; reservationsAdjusted?: boolean };
 
 function decode(raw: string): GameState {
-    const state = saveSchema.parse(JSON.parse(raw)) as GameState;
+  return hydrate(saveSchema.parse(JSON.parse(raw)) as GameState);
+}
+
+function hydrate(state: GameState): GameState {
     // Backwards compat: add priceHistory if missing
     for (const [id, a] of Object.entries(state.assets)) {
       if (a.isBankrupt) { a.price = 0; a.lastReturn = 0; }
@@ -136,4 +139,28 @@ export function saveTheme(theme: AppTheme): void {
 
 export function loadTheme(): AppTheme {
   try { return localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark'; } catch { return 'dark'; }
+}
+
+// Portable backups are created after local migrations. Never run legacy migrations on arbitrary files.
+export const maxBackupBytes = 4 * 1024 * 1024;
+export function readBackup(raw: string): GameState {
+  if (new Blob([raw]).size > maxBackupBytes) throw new Error('Backup too large');
+  const data = JSON.parse(raw, (key, value) => {
+    if (Object.hasOwnProperty.call(Object.prototype, key) || key === 'prototype') throw new Error('Invalid key');
+    return value;
+  });
+  if (data?.saveVersion !== 4) throw new Error('Unsupported backup');
+  const state = saveSchema.parse(data) as GameState;
+  const n = state.dayIndex + 1;
+  if (n > 100001 || state.history.equity.length !== n || state.history.cdiAccumulated?.length !== n ||
+      state.history.inflationAccumulated?.length !== n ||
+      state.history.inflationAccumulated.some(factor => factor <= 0) ||
+      Object.keys(FIXED_INCOME_CONTRACTS).some(id => !state.assetCatalog[id]?.fixedIncome) ||
+      Object.keys(state.assets).some(id => !state.assetCatalog[id]) ||
+      Object.values(state.assetCatalog).some(a => a.fixedIncome && a.fixedIncome.termBusinessDays > 100000)) {
+    throw new Error('Inconsistent backup');
+  }
+  const next = hydrate(state);
+  normalizeReservations(next);
+  return next;
 }

@@ -17,7 +17,8 @@ interface GameContextType {
   sell: (assetId: string, qty: number) => { success: boolean; quote: TradeQuote };
   batchTrades: (fn: (ops: { buy: (id: string, qty: number) => boolean; sell: (id: string, qty: number) => boolean; getState: () => GameState }) => void) => { executed: number; rejected: number };
   reserveIPO: (ticker: string, qty: number) => boolean;
-  newGame: (seed?: number) => boolean;
+  restoreGame: (state: GameState) => boolean;
+  newGame: (seed?: number, scenario?: GameState["scenario"]) => boolean;
   switchLocale: () => void;
   updateMarginCallSettings: (settings: { drawdownThreshold: number; recoveryTarget: number }) => void;
   t: typeof t;

@@ -9,7 +9,7 @@ import { TooltipProvider } from '../../components/ui/tooltip';
 import { createGameState } from '../../engine/init';
 import { loadGame, saveGame } from '../../engine/persistence';
 
-afterEach(() => { cleanup(); vi.restoreAllMocks(); localStorage.clear(); });
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks(); localStorage.clear(); });
 
 function exhaustStorage() {
   return vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
@@ -59,4 +59,29 @@ describe('new-game callers', () => {
     expect(screen.getByText('Dashboard reached')).toBeInTheDocument();
     expect(loadGame()!.seed).toBe(42);
   });
+});
+
+it('previews and confirms a backup, preserving the previous game on failure', async () => {
+  vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
+  saveGame(createGameState(7));
+  localStorage.setItem('patrimonio_tutorial_done', 'true');
+  render(<MemoryRouter><TooltipProvider><GameProvider><AppLayout /></GameProvider></TooltipProvider></MemoryRouter>);
+  fireEvent.click(screen.getAllByRole('button', { name: 'Configurações' })[0]);
+  const input = screen.getByLabelText(/Importar partida/);
+  function select(raw: string) {
+    fireEvent.change(input, { target: { files: [{ size: raw.length, text: async () => raw }] } });
+  }
+  select('bad');
+  expect(await screen.findByText(/Arquivo inválido/)).toBeInTheDocument();
+  select(JSON.stringify(createGameState(42)));
+  const confirm = await screen.findByRole('button', { name: 'Substituir partida' });
+  expect(loadGame()?.seed).toBe(7);
+  const storage = exhaustStorage();
+  fireEvent.click(confirm);
+  expect(screen.getByText(/Falha ao salvar/)).toBeInTheDocument();
+  expect(loadGame()?.seed).toBe(7);
+  storage.mockRestore();
+  fireEvent.click(confirm);
+  expect(loadGame()?.seed).toBe(42);
+  expect(screen.queryByRole('dialog')).toBeNull();
 });

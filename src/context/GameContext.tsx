@@ -19,6 +19,11 @@ export function GameProvider({ children }: { children: ReactNode }) {
     return l;
   });
 
+  useEffect(() => {
+    document.documentElement.lang = locale;
+    document.title = locale === 'pt-BR' ? 'Capital Drift — Simulador de investimentos' : 'Capital Drift — Investment simulator';
+  }, [locale]);
+  const [session, setSession] = useState(0);
   const [initial] = useState(loadGameResult);
   const [state, setState] = useState<GameState>(() => initial.state ?? createGameState(Date.now()));
   const stateRef = useRef(state);
@@ -47,7 +52,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const equity = computeEquity(state);
 
   const advanceDay = useCallback(() => {
-    const stateCopy = structuredClone(stateRef.current);
+    const stateCopy = stateRef.current;
     setPrevMacro({ ...stateCopy.macro });
     const result = simulateDay(stateCopy);
     const newState = result.state as GameState;
@@ -65,7 +70,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
   }, [commit]);
 
   const fastForward = useCallback((days: number) => {
-    const stateCopy = structuredClone(stateRef.current);
+    const stateCopy = stateRef.current;
     setPrevMacro({ ...stateCopy.macro });
     // Run day-by-day so we can collect DayResults for the NewsFeed
     const collectedResults: DayResult[] = [];
@@ -168,16 +173,19 @@ export function GameProvider({ children }: { children: ReactNode }) {
     return true;
   }, [commit]);
 
-  const newGame = useCallback((seed?: number) => {
-    const next = createGameState(seed ?? Date.now());
+  const restoreGame = useCallback((next: GameState) => {
     if (!saveGame(next, true).ok) { setSaveFailed(true); return false; }
     commit(next);
     setSavingPaused(false);
     setSaveFailed(false);
+    setSession(n => n + 1);
     setDayResults([]);
     setPrevMacro(null);
     return true;
   }, [commit]);
+
+  const newGame = useCallback((seed?: number, scenario?: GameState['scenario']) =>
+    restoreGame(createGameState(seed ?? Date.now(), scenario)), [restoreGame]);
 
   const retrySave = () => {
     const result = saveGame(stateRef.current, initial.status === 'recovered');
@@ -198,7 +206,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
   }, [commit]);
 
   return (
-    <GameContext.Provider value={{ state, dayResults, locale, equity, prevMacro, advanceDay, fastForward, getBuyQuote, getSellQuote, buy, sell, batchTrades, reserveIPO, newGame, switchLocale, updateMarginCallSettings, t }}>
+    <GameContext.Provider key={session} value={{ restoreGame, state, dayResults, locale, equity, prevMacro, advanceDay, fastForward, getBuyQuote, getSellQuote, buy, sell, batchTrades, reserveIPO, newGame, switchLocale, updateMarginCallSettings, t }}>
       {(savingPaused || saveFailed) && (
         <div role="alert" className="sticky top-0 z-50 border-b border-destructive bg-background p-3 text-sm">
           <p>{locale === 'pt-BR'

@@ -33,7 +33,7 @@ export default function Welcome() {
         {/* Title */}
         <div className="text-center space-y-2">
           <h1 className="text-3xl font-bold tracking-wider text-primary terminal-glow font-sans">
-            PATRIMÔNIO
+            CAPITAL DRIFT
           </h1>
           <p className="text-sm text-muted-foreground font-mono">
             {locale === 'pt-BR'

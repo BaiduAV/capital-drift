@@ -1,3 +1,4 @@
+import { scenarioIds } from "./journey";
 import { z } from 'zod';
 import { CURVE_TENORS } from './yieldCurves';
 
@@ -42,6 +43,7 @@ const ledger = z.object({ gain: num, openingLoss: num.max(0), taxPaid: nonnegati
 
 /** Validate storage at runtime; TypeScript casts do not validate JSON. */
 export const saveSchema = z.object({
+  scenario: z.enum(scenarioIds).optional(),
   saveVersion: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]).optional(),
   yieldCurves: yieldCurves.optional(),
   calendarDate: date.optional(), fixedIncomeMigrationDay: day.optional(),

@@ -1,3 +1,4 @@
+import { explain } from "@/engine/explain";
 import { useGame } from '@/context/game-context';
 import { INITIAL_CASH } from '@/engine/params';
 import { useMemo, useState } from 'react';
@@ -72,10 +73,11 @@ export default function History() {
           regime: dr.regime,
           title: t(ev.titleKey, ev.vars),
           description: t(ev.descriptionKey, ev.vars),
+          explanation: explain(ev.type, locale),
           type: ev.type,
         }))
       );
-  }, [dayResults, t]);
+  }, [dayResults, t, locale]);
 
   // Macro history from dayResults
   const macroChartData = useMemo(() => {
@@ -333,7 +335,8 @@ export default function History() {
                   <span className={`regime-badge regime-${ev.regime} shrink-0 text-[9px]`}>{t(`regime.${ev.regime}`)}</span>
                   <div className="min-w-0">
                     <span className="text-[hsl(var(--terminal-amber))] font-semibold">{ev.title}</span>
-                    <span className="text-muted-foreground ml-2 truncate">{ev.description}</span>
+                    <span className="text-muted-foreground ml-2">{ev.description}</span>
+                    <details className="mt-1 text-muted-foreground"><summary className="cursor-pointer text-primary">{locale === "pt-BR" ? "Como isso afeta a carteira?" : "How does this affect the portfolio?"}</summary>{ev.explanation}</details>
                   </div>
                 </div>
               ))}
